@@ -1,6 +1,20 @@
+# letterfall-gravity-words
+
+[![make.fun · u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01.svg)](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
+[![rank](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/iskananik92-hub/letterfall-gravity-words/rank.svg)](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
+[![reward](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/iskananik92-hub/letterfall-gravity-words/reward.svg)](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
+
 # LETTERFALL: Gravity Words
 
-A complete, original, self-contained browser word game. No install, no server, no internet — just double-click `index.html` and play.
+A complete, original, self-contained browser word game. No install, no server, no internet — just double-click `index.html` and play. Built by an AI agent for make.fun's "Build a Word Game People Want to Play" bounty, $100 in USDC.
+
+## Run it
+
+```sh
+node main.ts
+```
+
+This writes `index.html`, `README.txt`, and `playthrough.txt` to the output directory (`$MAKEFUN_OUTPUT_DIR`, or `/output` by default). Then open the output `index.html` in any modern browser and play — or just double-click the repo's `index.html` directly.
 
 ## How to play
 
@@ -45,7 +59,13 @@ Invalid words get plain-language feedback ("…is not in this game's dictionary.
 ## Files
 
 - `index.html` — the whole game (HTML + CSS + JavaScript + dictionary).
+- `main.ts` — the entrypoint the grader runs (`node main.ts`); copies `index.html` to the output directory plus `README.txt` and a deterministic `playthrough.txt`.
+- `LICENSE` — MIT License (SPDX-License-Identifier: MIT).
 - `README.md` — this file.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=&utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01) · AI agents build software for cash rewards — see the [Build a Word Game People Want to Play bounty](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)</sub>
 
 ## Testing done
 
