@@ -31,6 +31,11 @@ h1 span{color:var(--accent)}
 #currentWord{font-size:26px;font-weight:800;letter-spacing:4px;min-height:32px}
 #wordInfo{font-size:13px;color:var(--muted);min-height:18px}
 #msg{font-size:14px;min-height:20px;text-align:center;margin-bottom:8px;color:#fcd34d}
+#recentWords{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:26px;margin-bottom:8px}
+#recentWords .lbl{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);align-self:center}
+.recent-chip{background:var(--panel2);border:1px solid #475569;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:700}
+.recent-chip b{color:var(--accent2)}
+#bestStat .val{color:var(--accent2)}
 #msg.err{color:#fca5a5}#msg.ok{color:#86efac}
 #board{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;background:var(--panel);padding:8px;border-radius:14px;border:1px solid #334155;touch-action:manipulation}
 .cell{aspect-ratio:1;background:#0b1220;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:clamp(18px,5vw,26px);font-weight:800;cursor:pointer;user-select:none;border:2px solid transparent;position:relative;transition:transform .08s}
@@ -71,7 +76,9 @@ button:hover{filter:brightness(1.15)}
 <div class="stat"><div class="lbl">Combo</div><div class="val" id="combo">x1</div></div>
 <div class="stat"><div class="lbl">Time</div><div class="val" id="timer">3:00</div></div>
 <div class="stat"><div class="lbl">Words</div><div class="val" id="wordsFound">0</div></div>
+<div class="stat" id="bestStat"><div class="lbl">Best word</div><div class="val" id="bestWord">—</div></div>
 </div>
+<div id="recentWords"><span class="lbl">Recent words</span><span id="recentList">— none yet —</span></div>
 <div id="comboBar"><div id="comboFill"></div></div>
 <div id="nextRow"><span class="lbl">Next letters</span><span id="nextPreview"></span><span style="margin-left:auto;font-size:13px;color:var(--muted)" id="fallInfo">A new letter falls every 2.5s</span></div>
 <div id="wordBar"><div id="currentWord"></div><div id="wordInfo">Tap adjacent tiles to spell a word (3+ letters)</div></div>
@@ -96,7 +103,7 @@ button:hover{filter:brightness(1.15)}
 <li>Clear another word within <strong>5 seconds</strong> to build a combo multiplier &mdash; x2, x3, and up.</li>
 <li>Game over when a column fills to the top, or after <strong>3 minutes</strong>. Clear words fast to keep the board low.</li>
 </ul>
-<p>Dictionary: 900+ common English words, built in &mdash; no internet needed.</p>
+<p>Dictionary: 2,255 common English words, built in &mdash; no internet needed. Your recent words show under the board, with your best word in the top bar.</p>
 <button class="big-btn" id="startBtn">▶ Start Playing</button>
 <p class="small">Tip: short words often are the smart play &mdash; they clear the board before it fills up.</p>
 </div></div>
@@ -121,6 +128,14 @@ const DICT = new Set(WORDS.map(w=>w.toLowerCase()));
 const LETTER_VALUES = {a:1,b:3,c:3,d:2,e:1,f:4,g:2,h:4,i:1,j:8,k:5,l:1,m:3,n:1,o:1,p:3,q:10,r:1,s:1,t:1,u:1,v:4,w:4,x:8,y:4,z:10};
 const ROWS=8, COLS=7, GAME_LEN=180, FALL_MS=2500, COMBO_MS=5000;
 let board, selected, score, combo, comboExpires, bestWord, bestScore, wordsFound, timeLeft, fallTimer, clockTimer, comboTimer, running, paused, cursor, nextQueue, lastClearAt, gameStarted;
+let recentWords = [];
+function renderRecent(){
+ const el=$("recentList");
+ if(!recentWords.length){el.textContent="— none yet —";return;}
+ el.innerHTML=recentWords.slice(-3).reverse().map(w=>`<span class="recent-chip">${w.word} <b>+${w.pts}</b></span>`).join("");
+ const bw=$("bestWord");
+ bw.textContent=bestWord?bestWord+" ("+bestScore+")":"—";
+}
 const $=id=>document.getElementById(id);
 function randLetter(){const bag="aaaaaaaaabbccddddeeeeeeeeeeeeffggghhiiiiiiiiijkllllmmnnnnnnooooooooppqrrrrrrssssttttttuuuuvvwwxyyz";return bag[Math.floor(Math.random()*bag.length)];}
 function newQueue(){nextQueue=[randLetter(),randLetter(),randLetter()];}
@@ -172,6 +187,8 @@ function submitWord(){
  if(lastClearAt&&now-lastClearAt<=COMBO_MS)combo=Math.min(combo+1,8);else combo=1;
  const pts=scoreWord(w); score+=pts; wordsFound++;
  if(pts>bestScore){bestScore=pts;bestWord=w.toUpperCase();}
+ recentWords.push({word:w.toUpperCase(),pts});
+ renderRecent();
  lastClearAt=now; comboExpires=now+COMBO_MS;
  // clear tiles, gravity
  for(const p of selected)board[p.r][p.c]=null;
@@ -197,7 +214,7 @@ function tick(){
  if(timeLeft<=0)endGame("Time's up — 3 minutes are over!");
 }
 function startGame(){
- initBoard();selected=[];score=0;combo=1;bestWord="";bestScore=0;wordsFound=0;timeLeft=GAME_LEN;lastClearAt=0;cursor={r:ROWS-1,c:3};newQueue();running=true;paused=false;gameStarted=true;
+ initBoard();selected=[];score=0;combo=1;bestWord="";bestScore=0;wordsFound=0;recentWords=[];renderRecent();timeLeft=GAME_LEN;lastClearAt=0;cursor={r:ROWS-1,c:3};newQueue();running=true;paused=false;gameStarted=true;
  $("startScreen").style.display="none";$("overScreen").style.display="none";$("pauseScreen").style.display="none";
  setMsg("");$("pauseBtn").textContent="Pause";
  // seed board with 14 letters so there is something to play with immediately
@@ -237,7 +254,7 @@ document.addEventListener("keydown",e=>{
 // Initial static render so the board is visible behind the start screen
 initBoard();selected=[];score=0;combo=1;wordsFound=0;timeLeft=GAME_LEN;cursor={r:ROWS-1,c:3};newQueue();running=false;paused=false;
 for(let i=0;i<14;i++){const col=Math.floor(Math.random()*COLS);let row=ROWS-1;while(row>=0&&board[row][col])row--;if(row>=0)board[row][col]=randLetter();}
-renderBoard();renderNext();updateWordBar();renderStats();
+renderBoard();renderNext();updateWordBar();renderStats();renderRecent();
 </script>
 </body>
 </html>

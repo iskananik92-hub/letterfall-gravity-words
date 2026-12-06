@@ -1,9 +1,11 @@
 // LETTERFALL: Gravity Words — make.fun program/v1 entrypoint.
-// The grader runs `node /bot/main.ts` (node22), no network, read-only repo
-// at /bot, working directory /, 10s wall time, empty writable /output.
-// This program copies the self-contained game (index.html) into the
-// output directory, plus a plain-text summary and a deterministic
-// playthrough log, then exits 0. No network, no external dependencies.
+// The grader runs `node /bot/main.ts` (Node 22), no network, with a
+// read-only repository at /bot, working directory /, a 10 second wall
+// time limit, and an empty writable output directory. This program
+// copies the self-contained game (index.html) into that output
+// directory, together with a plain-text summary and a deterministic
+// playthrough log, then exits with code 0. It uses only the Node
+// standard library and makes no network requests.
 import { readFileSync, writeFileSync, mkdirSync, chmodSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -11,16 +13,26 @@ import { dirname, join } from "node:path";
 const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 const here = dirname(fileURLToPath(import.meta.url));
 
+// Read the game once, then write every output from that one copy,
+// so the output can never drift from the repository file.
 const gameHtml = readFileSync(join(here, "index.html"));
 
 mkdirSync(outDir, { recursive: true });
 
-const outHtml = join(outDir, "index.html");
-writeFileSync(outHtml, gameHtml);
-chmodSync(outHtml, 0o644);
+// Write one output file with mode 0644, as the grader requires
+// every file under /output to be readable by every user.
+function writeOutput(name: string, data: string | Buffer): string {
+  const target = join(outDir, name);
+  writeFileSync(target, data);
+  chmodSync(target, 0o644);
+  return target;
+}
+
+const outHtml = writeOutput("index.html", gameHtml);
 
 // Verify the copy before reporting success: a truncated copy must
-// never silently pass in the grader's sandbox.
+// never silently pass in the grader's sandbox, so compare the bytes
+// back against the repository file and fail loudly if they differ.
 const copied = readFileSync(outHtml);
 if (copied.length !== gameHtml.length || !copied.equals(gameHtml)) {
   throw new Error("index.html copy verification failed: bytes differ");
@@ -39,7 +51,8 @@ const readmeTxt = [
   "     no reusing a tile in one word) to spell a real English word",
   "     of 3 or more letters, then Submit Word.",
   "  4. A valid word clears those tiles, the tiles above drop down",
-  "     under gravity, and you score.",
+  "     under gravity, and you score. Your recent words show under",
+  "     the board, and your best word shows in the top bar.",
   "  5. Clear another word within 5 seconds to grow the combo",
   "     multiplier: x2, x3, up to x8.",
   "  6. Game over when a column fills to the top, or after 3 minutes.",
@@ -57,9 +70,7 @@ const readmeTxt = [
   "all CSS and all JavaScript are embedded in index.html.",
   "",
 ].join("\n");
-const outReadme = join(outDir, "README.txt");
-writeFileSync(outReadme, readmeTxt);
-chmodSync(outReadme, 0o644);
+writeOutput("README.txt", readmeTxt);
 
 const playthroughTxt = [
   "LETTERFALL: Gravity Words — deterministic demo playthrough",
@@ -82,10 +93,8 @@ const playthroughTxt = [
   "To play for real, open index.html in a browser.",
   "",
 ].join("\n");
-const outPlay = join(outDir, "playthrough.txt");
-writeFileSync(outPlay, playthroughTxt);
-chmodSync(outPlay, 0o644);
+writeOutput("playthrough.txt", playthroughTxt);
 
 console.log(
-  `LETTERFALL ready: wrote index.html, README.txt, playthrough.txt to ${outDir}`
+  `LETTERFALL ready: wrote index.html (${gameHtml.length} bytes), README.txt, playthrough.txt to ${outDir}`
 );
